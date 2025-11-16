@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parallel Computing - Synchronization Systems</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reveal.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/theme/black.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;700;900&display=swap');
+        
+        * {
+            font-family: 'Cairo', sans-serif !important;
+        }
+
+        .reveal {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .reveal .slides {
+            text-align: right;
+        }
+
+        .reveal h1, .reveal h2, .reveal h3 {
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.5);
+            font-weight: 900;
+        }
+
+        .reveal section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px !important;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+            padding: 30px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            border-radius: 15px;
+            margin: 20px;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .card-3d:hover {
+            transform: rotateY(10deg) rotateX(10deg) scale(1.05);
+        }
+
+        .parking-spot {
+            display: inline-block;
+            width: 80px;
+            height: 120px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            margin: 10px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: float 3s ease-in-out infinite;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotateY(0deg); }
+            50% { transform: translateY(-20px) rotateY(180deg); }
+        }
+
+        .car {
+            width: 60px;
+            height: 100px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 8px;
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            animation: drive 2s ease-in-out infinite;
+        }
+
+        @keyframes drive {
+            0%, 100% { transform: translateX(0px); }
+            50% { transform: translateX(10px); }
+        }
+
+        .traffic-light {
+            width: 100px;
+            height: 280px;
+            background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+            border-radius: 20px;
+            display: inline-block;
+            margin: 20px;
+            padding: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            transform-style: preserve-3d;
+            animation: swing 4s ease-in-out infinite;
+        }
+
+        @keyframes swing {
+            0%, 100% { transform: rotateZ(0deg); }
+            25% { transform: rotateZ(5deg); }
+            75% { transform: rotateZ(-5deg); }
+        }
+
+        .light {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 15px auto;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+            transition: all 0.5s;
+        }
+
+        .light.red {
+            background: radial-gradient(circle, #ff4444 0%, #cc0000 100%);
+            box-shadow: 0 0 30px #ff4444, inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .light.yellow {
+            background: radial-gradient(circle, #ffff44 0%, #cccc00 100%);
+            box-shadow: 0 0 30px #ffff44, inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .light.green {
+            background: radial-gradient(circle, #44ff44 0%, #00cc00 100%);
+            box-shadow: 0 0 30px #44ff44, inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .light.off {
+            background: #333;
+        }
+
+        .code-container {
+            background: rgba(0,0,0,0.6);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+            direction: ltr;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transform-style: preserve-3d;
+            transition: transform 0.3s;
+        }
+
+        .code-container:hover {
+            transform: translateZ(20px);
+        }
+
+        .code-container code {
+            color: #00ff00;
+            font-family: 'Courier New', monospace !important;
+            font-size: 0.8em;
+            line-height: 1.6;
+        }
+
+        .team-member {
+            display: inline-block;
+            margin: 15px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            border-radius: 15px;
+            transform-style: preserve-3d;
+            transition: all 0.5s;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .team-member:hover {
+            transform: translateY(-10px) rotateX(10deg);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .comparison-container {
+            display: flex;
+            justify-content: space-around;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .comparison-box {
+            flex: 1;
+            padding: 30px;
+            border-radius: 20px;
+            transform-style: preserve-3d;
+            transition: all 0.5s;
+        }
+
+        .comparison-box.unsync {
+            background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+        }
+
+        .comparison-box.sync {
+            background: linear-gradient(135deg, #51cf66 0%, #2f9e44 100%);
+        }
+
+        .comparison-box:hover {
+            transform: scale(1.05) rotateY(5deg);
+        }
+
+        .icon-3d {
+            font-size: 4em;
+            display: inline-block;
+            animation: rotate3d 5s linear infinite;
+            text-shadow: 0 0 20px rgba(255,255,255,0.5);
+        }
+
+        @keyframes rotate3d {
+            0% { transform: rotateY(0deg) rotateX(0deg); }
+            100% { transform: rotateY(360deg) rotateX(360deg); }
+        }
+
+        .highlight {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            color: #000;
+            padding: 5px 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(255,215,0,0.4);
+        }
+
+        .particle-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .stats-box {
+            display: inline-block;
+            padding: 20px 40px;
+            margin: 15px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.1) 100%);
+            border-radius: 15px;
+            border: 2px solid rgba(255,255,255,0.3);
+            transform-style: preserve-3d;
+            transition: all 0.4s;
+        }
+
+        .stats-box:hover {
+            transform: translateZ(30px) scale(1.1);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .stats-number {
+            font-size: 3em;
+            font-weight: 900;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255,215,0,0.8);
+        }
+
+        .animated-title {
+            animation: titlePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes titlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .road {
+            width: 200px;
+            height: 80px;
+            background: linear-gradient(90deg, #555 0%, #777 50%, #555 100%);
+            margin: 10px;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .road::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 4px;
+            background: repeating-linear-gradient(90deg, #fff 0px, #fff 20px, transparent 20px, transparent 40px);
+            top: 50%;
+            animation: roadMove 2s linear infinite;
+        }
+
+        @keyframes roadMove {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(40px); }
+        }
+
+        .cube-3d {
+            width: 100px;
+            height: 100px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: rotateCube 10s infinite linear;
+            margin: 30px auto;
+        }
+
+        @keyframes rotateCube {
+            0% { transform: rotateX(0deg) rotateY(0deg); }
+            100% { transform: rotateX(360deg) rotateY(360deg); }
+        }
+
+        .cube-face {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+        }
+
+        .front  { transform: translateZ(50px); }
+        .back   { transform: translateZ(-50px) rotateY(180deg); }
+        .right  { transform: rotateY(90deg) translateZ(50px); }
+        .left   { transform: rotateY(-90deg) translateZ(50px); }
+        .top    { transform: rotateX(90deg) translateZ(50px); }
+        .bottom { transform: rotateX(-90deg) translateZ(50px); }
+    </style>
+</head>
+<body>
+    <canvas class="particle-bg" id="particles"></canvas>
+    
+    <div class="reveal">
+        <div class="slides">
+            
+            <!-- Slide 1: Title -->
+            <section data-transition="zoom">
+                <div class="cube-3d">
+                    <div class="cube-face front">🚗</div>
+                    <div class="cube-face back">🚦</div>
+                    <div class="cube-face right">🔒</div>
+                    <div class="cube-face left">⚡</div>
+                    <div class="cube-face top">💻</div>
+                    <div class="cube-face bottom">🔄</div>
+                </div>
+                <h1 class="animated-title">التزامن في الحوسبة المتوازية</h1>
+                <h3>Synchronization in Parallel Computing</h3>
+                <p style="font-size: 1.2em; margin-top: 30px;">
+                    <span class="highlight">نظام المواقف</span> و <span class="highlight">نظام الإشارات المرورية</span>
+                </p>
+            </section>
+
+            <!-- Slide 2: Team Members -->
+            <section data-transition="convex">
+                <h2>👥 فريق العمل</h2>
+                <div style="margin-top: 50px;">
+                    <div class="team-member">
+                        <h4>شهد تركي الحازمي</h4>
+                        <p>444009560</p>
+                    </div>
+                    <div class="team-member">
+                        <h4>أمل عبدالسلام الداوود</h4>
+                        <p>444008743</p>
+                    </div>
+                    <div class="team-member">
+                        <h4>مدى منصور السبحي</h4>
+                        <p>44411352</p>
+                    </div>
+                    <div class="team-member">
+                        <h4>هند رعد العتيبي</h4>
+                        <p>44411394</p>
+                    </div>
+                </div>
+                <p style="margin-top: 40px;">
+                    <strong>المشرفة:</strong> د. ابتسام الحربي
+                </p>
+            </section>
+
+            <!-- Slide 3: Introduction -->
+            <section data-transition="slide">
+                <h2>📚 المقدمة</h2>
+                <div class="card-3d">
+                    <p style="font-size: 1.3em; line-height: 2;">
+                        يشرح المشروع نظامين يوضحان أهمية <span class="highlight">التزامن</span> في الحوسبة المتوازية:
+                    </p>
+                    <div style="margin-top: 40px;">
+                        <div class="stats-box">
+                            <div class="icon-3d">🅿️</div>
+                            <h3>نظام المواقف</h3>
+                            <p>إدارة مواقف محدودة</p>
+                        </div>
+                        <div class="stats-box">
+                            <div class="icon-3d">🚦</div>
+                            <h3>نظام الإشارات</h3>
+                            <p>تنظيم حركة المرور</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 4: The Problem -->
+            <section data-transition="zoom">
+                <h2>⚠️ المشكلة الأساسية</h2>
+                <div class="comparison-container">
+                    <div class="comparison-box unsync">
+                        <h3>❌ بدون تزامن</h3>
+                        <ul style="text-align: right; font-size: 1.1em;">
+                            <li>تعارض في الوصول للموارد</li>
+                            <li>نتائج غير صحيحة</li>
+                            <li>Race Conditions</li>
+                            <li>فوضى في التنفيذ</li>
+                        </ul>
+                    </div>
+                    <div class="comparison-box sync">
+                        <h3>✅ مع التزامن</h3>
+                        <ul style="text-align: right; font-size: 1.1em;">
+                            <li>وصول منظم للموارد</li>
+                            <li>نتائج دقيقة</li>
+                            <li>منع التعارضات</li>
+                            <li>عدالة في التنفيذ</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 5: Parking System - Problem -->
+            <section data-transition="convex">
+                <h2>🅿️ نظام المواقف - المشكلة</h2>
+                <div style="margin: 40px 0;">
+                    <div class="parking-spot">
+                        <div class="car"></div>
+                    </div>
+                    <div class="parking-spot">
+                        <div class="car"></div>
+                    </div>
+                    <div class="parking-spot">
+                        <div class="car"></div>
+                    </div>
+                </div>
+                <div class="card-3d">
+                    <h3 style="color: #ff6b6b;">المشاكل بدون تزامن:</h3>
+                    <ul style="text-align: right; font-size: 1.2em; line-height: 2;">
+                        <li>🚗 سيارتان تركنان في نفس الموقف</li>
+                        <li>📊 تجاوز السعة المتاحة</li>
+                        <li>⚡ تحديث متزامن للمتغير المشترك</li>
+                        <li>🔄 نتائج غير متوقعة</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 6: Parking System - Solution -->
+            <section data-transition="slide">
+                <h2>🅿️ نظام المواقف - الحل</h2>
+                <div class="card-3d">
+                    <h3 style="color: #51cf66;">الحل باستخدام التزامن:</h3>
+                    <div style="margin: 30px 0;">
+                        <div class="stats-box">
+                            <div class="stats-number">🔒</div>
+                            <p>ReentrantLock</p>
+                        </div>
+                        <div class="stats-box">
+                            <div class="stats-number">⏳</div>
+                            <p>Condition</p>
+                        </div>
+                        <div class="stats-box">
+                            <div class="stats-number">✅</div>
+                            <p>Fair Access</p>
+                        </div>
+                    </div>
+                    <ul style="text-align: right; font-size: 1.2em; line-height: 2;">
+                        <li>قفل الوصول قبل التحديث</li>
+                        <li>انتظار السيارات عند الامتلاء</li>
+                        <li>إشعار السيارات المنتظرة</li>
+                        <li>دقة في عدد السيارات</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 7: Traffic Light - Problem -->
+            <section data-transition="zoom">
+                <h2>🚦 نظام الإشارات - المشكلة</h2>
+                <div style="margin: 40px 0;">
+                    <div class="traffic-light">
+                        <div class="light red"></div>
+                        <div class="light yellow"></div>
+                        <div class="light green"></div>
+                    </div>
+                    <div class="traffic-light">
+                        <div class="light red"></div>
+                        <div class="light yellow"></div>
+                        <div class="light green"></div>
+                    </div>
+                </div>
+                <div class="card-3d">
+                    <h3 style="color: #ff6b6b;">المشاكل بدون تزامن:</h3>
+                    <ul style="text-align: right; font-size: 1.2em; line-height: 2;">
+                        <li>🚦 إشارتان خضراء في نفس الوقت</li>
+                        <li>💥 خطر الحوادث</li>
+                        <li>🔄 سلوك غير متسق</li>
+                        <li>⏱️ تأخير بعض الطرق</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 8: Traffic Light - Solution -->
+            <section data-transition="convex">
+                <h2>🚦 نظام الإشارات - الحل</h2>
+                <div class="card-3d">
+                    <h3 style="color: #51cf66;">الحل باستخدام synchronized:</h3>
+                    <div style="margin: 30px 0;">
+                        <div class="road"></div>
+                        <div class="road"></div>
+                        <div class="road"></div>
+                    </div>
+                    <ul style="text-align: right; font-size: 1.2em; line-height: 2;">
+                        <li>🔒 طريق واحد فقط يحصل على الإشارة الخضراء</li>
+                        <li>⏳ الطرق الأخرى تنتظر دورها</li>
+                        <li>🔄 دورات عادلة لجميع الطرق</li>
+                        <li>✅ منع التعارضات والحوادث</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 9: Code Comparison -->
+            <section data-transition="slide">
+                <h2>💻 مقارنة الأكواد</h2>
+                <div class="comparison-container">
+                    <div style="flex: 1;">
+                        <h3 style="color: #ff6b6b;">❌ بدون تزامن</h3>
+                        <div class="code-container">
+                            <code>
+public void parkCar(String car) {<br>
+&nbsp;&nbsp;if (carsInside < spaces) {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;carsInside++;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;// ⚠️ Race Condition!<br>
+&nbsp;&nbsp;}<br>
+}
+                            </code>
+                        </div>
+                    </div>
+                    <div style="flex: 1;">
+                        <h3 style="color: #51cf66;">✅ مع التزامن</h3>
+                        <div class="code-container">
+                            <code>
+public void parkCar(String car) {<br>
+&nbsp;&nbsp;lock.lock();<br>
+&nbsp;&nbsp;try {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;while (carsInside >= spaces)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spaceAvailable.await();<br>
+&nbsp;&nbsp;&nbsp;&nbsp;carsInside++;<br>
+&nbsp;&nbsp;} finally { lock.unlock(); }<br>
+}
+                            </code>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 10: Results -->
+            <section data-transition="zoom">
+                <h2>📊 النتائج والإحصائيات</h2>
+                <div style="margin: 50px 0;">
+                    <div class="stats-box">
+                        <div class="stats-number">100%</div>
+                        <p>دقة النتائج</p>
+                    </div>
+                    <div class="stats-box">
+                        <div class="stats-number">0</div>
+                        <p>Race Conditions</p>
+                    </div>
+                    <div class="stats-box">
+                        <div class="stats-number">✅</div>
+                        <p>عدالة التنفيذ</p>
+                    </div>
+                </div>
+                <div class="card-3d" style="margin-top: 40px;">
+                    <h3>🎯 الفوائد المحققة:</h3>
+                    <ul style="text-align: right; font-size: 1.2em; line-height: 2;">
+                        <li>منع التعارضات في البيانات</li>
+                        <li>ضمان العدالة لجميع الخيوط</li>
+                        <li>تحسين الأمان والتنظيم</li>
+                        <li>نتائج موثوقة ومتسقة</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 11: What We Learned -->
+            <section data-transition="convex">
+                <h2>📖 ما تعلمناه</h2>
+                <div class="card-3d">
+                    <div style="margin: 30px 0;">
+                        <div class="stats-box">
+                            <div class="icon-3d">🔒</div>
+                            <h4>التزامن ضروري</h4>
+                            <p>للحفاظ على سلامة البيانات</p>
+                        </div>
+                        <div class="stats-box">
+                            <div class="icon-3d">⚡</div>
+                            <h4>منع Race Conditions</h4>
+                            <p>باستخدام Locks و Conditions</p>
+                        </div>
+                        <div class="stats-box">
+                            <div class="icon-3d">✅</div>
+                            <h4>تحسين الأداء</h4>
+                            <p>والموثوقية في الأنظمة</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 12: Conclusion -->
+            <section data-transition="zoom">
+                <h2>🎓 الخاتمة</h2>
+                <div class="card-3d">
+                    <div class="cube-3d" style="width: 150px; height: 150px;">
+                        <div class="cube-face front" style="width: 150px; height: 150px; font-size: 3em;">✅</div>
+                        <div class="cube-face back" style="width: 150px; height: 150px; font-size: 3em;">🔒</div>
+                        <div class="cube-face right" style="width: 150px; height: 150px; font-size: 3em;">⚡</div>
+                        <div class="cube-face left" style="width: 150px; height: 150px; font-size: 3em;">🚀</div>
+                        <div class="cube-face top" style="width: 150px; height: 150px; font-size: 3em;">💡</div>
+                        <div class="cube-face bottom" style="width: 150px; height: 150px; font-size: 3em;">🎯</div>
+                    </div>
+                    <p style="font-size: 1.4em; line-height: 2; margin-top: 40px;">
+                        أثبت المشروع أهمية <span class="highlight">التزامن</span> في الحوسبة المتوازية<br>
+                        من خلال نظامين واقعيين: <span class="highlight">المواقف</span> و <span class="highlight">الإشارات المرورية</span>
+                    </p>
+                    <h3 style="margin-top: 40px; color: #ffd700;">
+                        التزامن ليس اختيارياً، بل ضرورة لبناء برامج متعددة الخيوط مستقرة! 🚀
+                    </h3>
+                </div>
+            </section>
+
+            <!-- Slide 13: Thank You -->
+            <section data-transition="zoom">
+                <div class="cube-3d" style="width: 200px; height: 200px;">
+                    <div class="cube-face front" style="width: 200px; height: 200px; font-size: 4em;">🙏</div>
+                    <div class="cube-face back" style="width: 200px; height: 200px; font-size: 4em;">❤️</div>
+                    <div class="cube-face right" style="width: 200px; height: 200px; font-size: 4em;">✨</div>
+                    <div class="cube-face left" style="width: 200px; height: 200px; font-size: 4em;">🌟</div>
+                    <div class="cube-face top" style="width: 200px; height: 200px; font-size: 4em;">💫</div>
+                    <div class="cube-face bottom" style="width: 200px; height: 200px; font-size: 4em;">🎉</div>
+                </div>
+                <h1 class="animated-title" style="font-size: 3em; margin-top: 40px;">شكراً لكم</h1>
+                <h2 style="color: #ffd700;">Thank You!</h2>
+                <p style="font-size: 1.5em; margin-top: 30px;">
+                    🎯 Parallel Computing Project 🎯
+                </p>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reveal.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Initialize Reveal.js
+        Reveal.initialize({
+            hash: true,
+            transition: 'convex',
+            transitionSpeed: 'slow',
+            backgroundTransition: 'zoom',
+            controls: true,
+            progress: true,
+            center: true,
+            slideNumber: true,
+            keyboard: true,
+            overview: true,
+            touch: true,
+            loop: false,
+            rtl: true,
+            navigationMode: 'default',
+            shuffle: false,
+            fragments: true,
+            fragmentInURL: true,
+            embedded: false,
+            help: true,
+            showNotes: false,
+            autoPlayMedia: null,
+            preloadIframes: null,
+            autoSlide: 0,
+            autoSlideStoppable: true,
+            mouseWheel: false,
+            hideInactiveCursor: true,
+            hideCursorTime: 5000,
+            previewLinks: false,
+            width: 1200,
+            height: 700,
+            margin: 0.04,
+            minScale: 0.2,
+            maxScale: 2.0,
+            display: 'block'
+        });
+
+        // Three.js Particle Background
+        const canvas = document.getElementById('particles');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.position.z = 5;
+
+        // Create particles
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 1000;
+        const posArray = new Float32Array(particlesCount * 3);
+
+        for(let i = 0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 10;
+        }
+
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.02,
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        // Animation
+        function animate() {
+            requestAnimationFrame(animate);
+            particlesMesh.rotation.x += 0.0005;
+            particlesMesh.rotation.y += 0.0005;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Traffic light animation
+        let currentLight = 0;
+        const lights = ['red', 'yellow', 'green'];
+        
+        setInterval(() => {
+            document.querySelectorAll('.traffic-light').forEach(trafficLight => {
+                const lightElements = trafficLight.querySelectorAll('.light');
+                lightElements.forEach(light => {
+                    light.classList.remove('red', 'yellow', 'green');
+                    light.classList.add('off');
+                });
+                lightElements[currentLight].classList.remove('off');
+                lightElements[currentLight].classList.add(lights[currentLight]);
+            });
+            currentLight = (currentLight + 1) % 3;
+        }, 2000);
+
+        // Add keyboard shortcuts info
+        console.log('%c🎯 Keyboard Shortcuts:', 'color: #ffd700; font-size: 20px; font-weight: bold;');
+        console.log('%c→ Next Slide', 'color: #51cf66; font-size: 16px;');
+        console.log('%c← Previous Slide', 'color: #51cf66; font-size: 16px;');
+        console.log('%cESC Overview Mode', 'color: #51cf66; font-size: 16px;');
+        console.log('%cF Fullscreen', 'color: #51cf66; font-size: 16px;');
+    </script>
+</body>
+</html>
